@@ -1,0 +1,286 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Scienze e Natura con Cody</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; min-height: 100%;
+      background: #0f172a; color: #ffffff;
+      font-family: "Verdana", "Segoe UI", sans-serif;
+      display: flex; flex-direction: column; align-items: center;
+      padding: 12px; user-select: none;
+    }
+    #top-bar {
+      width: 100%; max-width: 720px; display: flex; flex-wrap: wrap;
+      justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px;
+    }
+    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .btn-cat {
+      background: #1e293b; color: #cbd5e1; border: 2px solid #334155;
+      border-radius: 999px; padding: 6px 12px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .btn-cat.active { background: #1e73be; color: #ffffff; border-color: #38bdf8; }
+    #score-badge {
+      background: #1e293b; border: 2px solid #f59e0b; color: #fbbf24;
+      padding: 5px 12px; border-radius: 999px; font-weight: 800; font-size: 13px;
+    }
+    #cody-header {
+      width: 100%; max-width: 720px; display: flex; align-items: center; gap: 12px;
+      background: rgba(30, 41, 59, 0.92); border: 2px solid #1e73be;
+      border-radius: 20px; padding: 8px 14px; margin-bottom: 12px;
+    }
+    #cody-3d-box {
+      width: 74px; height: 74px; border-radius: 16px; background: #0b1120;
+      border: 2px solid #38bdf8; overflow: hidden; flex-shrink: 0;
+    }
+    #cody-msg { flex: 1; font-size: 14px; font-weight: 700; line-height: 1.35; }
+    #btn-listen {
+      background: #38bdf8; color: #0f172a; border: none; border-radius: 14px;
+      padding: 9px 13px; font-size: 13px; font-weight: 800; cursor: pointer; flex-shrink: 0;
+    }
+    #sci-card {
+      width: 100%; max-width: 720px; background: #1e293b; border-radius: 24px;
+      padding: 18px; border: 2px solid #334155;
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
+    }
+    #sci-emoji {
+      font-size: 68px; line-height: 1.1;
+      filter: drop-shadow(0 6px 12px rgba(0,0,0,0.4));
+    }
+    #sci-question {
+      background: #0f172a; border: 2px solid #38bdf8; border-radius: 16px;
+      padding: 12px 20px; font-size: 17px; font-weight: 700;
+      color: #f8fafc; text-align: center; max-width: 580px; line-height: 1.4;
+    }
+    #choices-row {
+      display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; width: 100%;
+    }
+    .sci-btn {
+      min-width: 170px; background: #e67e22; color: #ffffff; border: none;
+      border-bottom: 5px solid #b45309; border-radius: 16px;
+      padding: 13px 18px; font-size: 17px; font-weight: 800; letter-spacing: 0.5px;
+      cursor: pointer; transition: transform 0.12s, background 0.2s;
+    }
+    .sci-btn:active { transform: translateY(3px); }
+    .sci-btn.right { background: #16a34a; border-bottom-color: #15803d; }
+    .sci-btn.wrong { background: #dc2626; border-bottom-color: #991b1b; }
+  </style>
+</head>
+<body>
+  <div id="top-bar">
+    <div class="pill-group">
+      <button class="btn-cat active" data-cat="animali">🦁 ANIMALI</button>
+      <button class="btn-cat" data-cat="natura">🌱 NATURA E CORPO</button>
+      <button class="btn-cat" data-cat="spazio">🪐 SPAZIO E TERRA</button>
+    </div>
+    <div id="score-badge">🏆 <span id="stars">0</span></div>
+  </div>
+  <div id="cody-header">
+    <div id="cody-3d-box"></div>
+    <div id="cody-msg">ESPLORA LE SCIENZE E LA NATURA CON CODY!</div>
+    <button id="btn-listen" type="button">🔊 ASCOLTA</button>
+  </div>
+  <div id="sci-card">
+    <div id="sci-emoji">🐋</div>
+    <div id="sci-question">QUAL È L'ANIMALE PIÙ GRANDE DEL MONDO?</div>
+    <div id="choices-row"></div>
+  </div>
+  <script>
+    const quizScienze = {
+      animali: [
+        { domanda: "QUAL È L'ANIMALE PIÙ GRANDE DEL MONDO?", giusta: "BALENA AZZURRA", opzioni: new Array("BALENA AZZURRA", "ELEFANTE", "GIRAFFA"), emoji: "🐋", info: "La balena azzurra è un mammifero marino gigantesco!" },
+        { domanda: "COME SI CHIAMANO GLI ANIMALI CHE MANGIANO SOLO PIANTE?", giusta: "ERBIVORI", opzioni: new Array("ERBIVORI", "CARNIVORI", "ONNIVORI"), emoji: "🦒", info: "Gli erbivori come la giraffa e la mucca mangiano erba e foglie!" },
+        { domanda: "QUALE DI QUESTI ANIMALI NASCE DA UN UOVO?", giusta: "TARTARUGA", opzioni: new Array("TARTARUGA", "CANE", "DELFINO"), emoji: "🐢", info: "La tartaruga è un animale oviparo perché depone le uova!" },
+        { domanda: "QUALE INSETTO PRODUCE IL MIELE?", giusta: "APE", opzioni: new Array("APE", "FARFALLA", "COCCINELLA"), emoji: "🐝", info: "Le api raccolgono il nettare dei fiori per fare il miele!" },
+        { domanda: "COME RESPIRANO I PESCI SOTT'ACQUA?", giusta: "CON LE BRANCHIE", opzioni: new Array("CON LE BRANCHIE", "CON I POLMONI", "CON LE PINNE"), emoji: "🐟", info: "Le branchie permettono ai pesci di respirare l'ossigeno nell'acqua!" },
+        { domanda: "QUALE UCCELLO È SVEGLIO SOPRATTUTTO DI NOTTE?", giusta: "GUFO", opzioni: new Array("GUFO", "RONDINE", "GALLINA"), emoji: "🦉", info: "Il gufo ha occhi grandissimi per vedere bene al buio!" }
+      ],
+      natura: [
+        { domanda: "QUALE PARTE DELLA PIANTA ASSORBE L'ACQUA DAL TERRENO?", giusta: "LE RADICI", opzioni: new Array("LE RADICI", "I FIORI", "I FRUTTI"), emoji: "🌱", info: "Le radici tengono salda la pianta e assorbono acqua e sali minerali!" },
+        { domanda: "IN QUALE STAGIONE CADONO LE FOGLIE DAGLI ALBERI?", giusta: "AUTUNNO", opzioni: new Array("AUTUNNO", "PRIMAVERA", "ESTATE"), emoji: "🍂", info: "In autunno le foglie diventano gialle e arancioni e cadono!" },
+        { domanda: "QUALE ORGANO DEL NOSTRO CORPO POMPA IL SANGUE?", giusta: "IL CUORE", opzioni: new Array("IL CUORE", "LO STOMACO", "IL CERVELLO"), emoji: "❤️", info: "Il cuore batte giorno e notte per portare il sangue in tutto il corpo!" },
+        { domanda: "QUANTI SONO I SENSI DEL CORPO UMANO?", giusta: "CINQUE", opzioni: new Array("CINQUE", "TRE", "SETTE"), emoji: "👀", info: "I cinque sensi sono vista, udito, olfatto, gusto e tatto!" },
+        { domanda: "COSA DIVENTA L'ACQUA QUANDO GHIACCIA?", giusta: "SOLIDA (GHIACCIO)", opzioni: new Array("SOLIDA (GHIACCIO)", "VAPORE", "NUVOLA"), emoji: "🧊", info: "Sotto zero gradi l'acqua diventa ghiaccio!" },
+        { domanda: "DI COSA HANNO BISOGNO LE PIANTE PER CRESCERE?", giusta: "LUCE, ACQUA E ARIA", opzioni: new Array("LUCE, ACQUA E ARIA", "SOLO BUIO", "SOLO SABBIA"), emoji: "🌻", info: "Con la luce del sole e l'acqua le piante producono il loro nutrimento!" }
+      ],
+      spazio: [
+        { domanda: "QUAL È LA STELLA PIÙ VICINA ALLA TERRA?", giusta: "IL SOLE", opzioni: new Array("IL SOLE", "LA LUNA", "MARTE"), emoji: "☀️", info: "Il Sole è una grande stella che ci dona luce e calore!" },
+        { domanda: "COME SI CHIAMA IL SATELLITE NATURALE DELLA TERRA?", giusta: "LA LUNA", opzioni: new Array("LA LUNA", "VENERE", "GIOVE"), emoji: "🌙", info: "La Luna gira intorno alla Terra e brilla riflettendo la luce del Sole!" },
+        { domanda: "QUALE PIANETA È FAMOSO PER I SUOI GRANDI ANELLI?", giusta: "SATURNO", opzioni: new Array("SATURNO", "MERCURIO", "MARTE"), emoji: "🪐", info: "Saturno è circondato da spettacolari anelli di ghiaccio e roccia!" },
+        { domanda: "QUALE PIANETA È CHIAMATO IL PIANETA ROSSO?", giusta: "MARTE", opzioni: new Array("MARTE", "NETTUNO", "TERRA"), emoji: "🔴", info: "Marte appare rosso per la polvere ricca di ferro sul suo suolo!" },
+        { domanda: "QUANTO IMPIEGA LA TERRA A GIRARE INTORNO AL SOLE?", giusta: "UN ANNO (365 GIORNI)", opzioni: new Array("UN ANNO (365 GIORNI)", "UN GIORNO", "UN MESE"), emoji: "🌍", info: "In 365 giorni la Terra compie un giro completo intorno al Sole!" },
+        { domanda: "COSA PROVOCA IL GIORNO E LA NOTTE SULLA TERRA?", giusta: "LA ROTAZIONE DELLA TERRA", opzioni: new Array("LA ROTAZIONE DELLA TERRA", "IL VENTO", "LE NUVOLE"), emoji: "🌗", info: "La Terra gira su se stessa in 24 ore alternando giorno e notte!" }
+      ]
+    };
+
+    let categoria = "animali";
+    let indice = 0;
+    let stelle = 0;
+    let bloccato = false;
+    let staParlando = false;
+    let esulta = false;
+
+    const emojiEl = document.getElementById("sci-emoji");
+    const qEl = document.getElementById("sci-question");
+    const rowEl = document.getElementById("choices-row");
+    const msgEl = document.getElementById("cody-msg");
+    const starsEl = document.getElementById("stars");
+
+    function parla(testo) {
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(testo.toLowerCase());
+      u.lang = "it-IT";
+      u.rate = 0.9;
+      u.pitch = 1.15;
+      const voci = window.speechSynthesis.getVoices();
+      const vociIta = voci.filter(v => v.lang && v.lang.toLowerCase().startsWith("it"));
+      const vIta = vociIta.find(v => /elsa|alice|isabella|federica|google italiano|female|donna/i.test(v.name)) || vociIta[0];
+      if (vIta) u.voice = vIta;
+      u.onstart = () => { staParlando = true; };
+      u.onend = () => { staParlando = false; };
+      u.onerror = () => { staParlando = false; };
+      window.speechSynthesis.speak(u);
+    }
+
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.onvoiceschanged = () => window.speechSynthesis.getVoices();
+    }
+
+    function getCorrente() {
+      const lista = quizScienze[categoria];
+      return lista[indice % lista.length];
+    }
+
+    function caricaDomanda(leggiSubito = false) {
+      bloccato = false;
+      const curr = getCorrente();
+      emojiEl.textContent = curr.emoji;
+      qEl.textContent = curr.domanda;
+      msgEl.textContent = "SCEGLI LA RISPOSTA SCIENTIFICA GIUSTA!";
+
+      const mescolate = [...curr.opzioni].sort(() => Math.random() - 0.5);
+      rowEl.innerHTML = "";
+      mescolate.forEach(op => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "sci-btn";
+        btn.textContent = op;
+        btn.addEventListener("click", () => verifica(op, btn, curr));
+        rowEl.appendChild(btn);
+      });
+
+      if (leggiSubito) parla(curr.domanda);
+    }
+
+    function verifica(scelta, btn, curr) {
+      if (bloccato) return;
+      if (scelta === curr.giusta) {
+        bloccato = true;
+        btn.classList.add("right");
+        stelle++;
+        starsEl.textContent = stelle;
+        esulta = true;
+        setTimeout(() => { esulta = false; }, 1800);
+        msgEl.textContent = "ESATTO! " + curr.info.toUpperCase() + " 🎉";
+        parla("Esatto! " + curr.info);
+        setTimeout(() => {
+          indice++;
+          caricaDomanda(true);
+        }, 3200);
+      } else {
+        btn.classList.add("wrong");
+        msgEl.textContent = "NON È " + scelta + "! RIPROVA 💪";
+        parla("Non è " + scelta + ". Riprova!");
+      }
+    }
+
+    document.getElementById("btn-listen").addEventListener("click", () => parla(getCorrente().domanda));
+    document.querySelectorAll(".btn-cat").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".btn-cat").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        categoria = btn.dataset.cat;
+        indice = 0;
+        caricaDomanda(true);
+      });
+    });
+
+    caricaDomanda(false);
+    function initMiniCody() {
+      const box = document.getElementById("cody-3d-box");
+      if (!box || !window.THREE) return;
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x0b1120);
+      const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 50);
+      camera.position.set(0, 0.25, 3.8);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setSize(74, 74);
+      box.appendChild(renderer.domElement);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.8));
+      const keyLight = new THREE.DirectionalLight(0xfff4e6, 2.0);
+      keyLight.position.set(3, 5, 4);
+      scene.add(keyLight);
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.15 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: 0xe67e22, roughness: 0.3 });
+      const eyeMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8 });
+      const robot = new THREE.Group();
+      scene.add(robot);
+      const headGroup = new THREE.Group();
+      headGroup.position.set(0, 0.25, 0);
+      robot.add(headGroup);
+      const head = new THREE.Mesh(new THREE.SphereGeometry(0.85, 24, 24), bodyMat);
+      head.scale.set(1.12, 0.92, 0.96);
+      headGroup.add(head);
+      const visor = new THREE.Mesh(new THREE.SphereGeometry(0.82, 24, 24, -Math.PI * 0.36, Math.PI * 0.72, Math.PI * 0.3, Math.PI * 0.4), darkMat);
+      visor.scale.set(1.13, 0.93, 0.98);
+      visor.rotation.y = Math.PI * 0.5;
+      headGroup.add(visor);
+      const eyeGeo = new THREE.CapsuleGeometry(0.085, 0.14, 6, 12);
+      const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+      leftEye.position.set(-0.26, 0.06, 0.85);
+      headGroup.add(leftEye);
+      const rightEye = new THREE.Mesh(eyeGeo, eyeMat);
+      rightEye.position.set(0.26, 0.06, 0.85);
+      headGroup.add(rightEye);
+      const mouth = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.18, 6, 10), eyeMat);
+      mouth.rotation.z = Math.PI / 2;
+      mouth.position.set(0, -0.16, 0.85);
+      headGroup.add(mouth);
+      const earGeo = new THREE.CylinderGeometry(0.22, 0.22, 0.14, 18);
+      earGeo.rotateZ(Math.PI / 2);
+      const leftEar = new THREE.Mesh(earGeo, accentMat);
+      leftEar.position.set(-0.96, 0, 0);
+      headGroup.add(leftEar);
+      const rightEar = new THREE.Mesh(earGeo, accentMat);
+      rightEar.position.set(0.96, 0, 0);
+      headGroup.add(rightEar);
+      const antennaStem = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 0.35, 10), accentMat);
+      antennaStem.position.set(0, 0.9, 0);
+      headGroup.add(antennaStem);
+      const antennaBall = new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 12), eyeMat);
+      antennaBall.position.set(0, 1.1, 0);
+      headGroup.add(antennaBall);
+      const clock = new THREE.Clock();
+      function animate() {
+        requestAnimationFrame(animate);
+        const t = clock.getElapsedTime();
+        robot.position.y = esulta ? Math.abs(Math.sin(t * 10)) * 0.28 : Math.sin(t * 2.5) * 0.06;
+        headGroup.rotation.y = esulta ? Math.sin(t * 12) * 0.35 : Math.sin(t * 1.1) * 0.18;
+        mouth.scale.x = staParlando ? (1 + Math.abs(Math.sin(t * 18)) * 2.2) : 1;
+        renderer.render(scene, camera);
+      }
+      animate();
+    }
+
+    var s = document.createElement("script");
+    s.src = ["https:/", "cdnjs." + "cloudflare.com", "ajax", "libs", "three.js", "0.160.0", "three.min.js"].join("/");
+    s.onload = initMiniCody;
+    document.head.appendChild(s);
+  </script>
+</body>
+</html>
