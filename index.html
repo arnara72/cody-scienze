@@ -129,8 +129,11 @@
     const msgEl = document.getElementById("cody-msg");
     const starsEl = document.getElementById("stars");
 
-    function parla(testo) {
-      if (!('speechSynthesis' in window)) return;
+    function parla(testo, callbackFine) {
+      if (!('speechSynthesis' in window)) {
+        if (callbackFine) setTimeout(callbackFine, 2500);
+        return;
+      }
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(testo.toLowerCase());
       u.lang = "it-IT";
@@ -140,10 +143,22 @@
       const vociIta = voci.filter(v => v.lang && v.lang.toLowerCase().startsWith("it"));
       const vIta = vociIta.find(v => /elsa|alice|isabella|federica|google italiano|female|donna/i.test(v.name)) || vociIta[0];
       if (vIta) u.voice = vIta;
+
+      let chiamato = false;
+      const termina = () => {
+        staParlando = false;
+        if (!chiamato && callbackFine) {
+          chiamato = true;
+          setTimeout(callbackFine, 1000);
+        }
+      };
+
       u.onstart = () => { staParlando = true; };
-      u.onend = () => { staParlando = false; };
-      u.onerror = () => { staParlando = false; };
+      u.onend = termina;
+      u.onerror = termina;
       window.speechSynthesis.speak(u);
+
+      setTimeout(termina, 8000);
     }
 
     if ('speechSynthesis' in window) {
@@ -184,13 +199,12 @@
         stelle++;
         starsEl.textContent = stelle;
         esulta = true;
-        setTimeout(() => { esulta = false; }, 1800);
+        setTimeout(() => { esulta = false; }, 2200);
         msgEl.textContent = "ESATTO! " + curr.info.toUpperCase() + " 🎉";
-        parla("Esatto! " + curr.info);
-        setTimeout(() => {
+        parla("Esatto! " + curr.info, () => {
           indice++;
           caricaDomanda(true);
-        }, 3200);
+        });
       } else {
         btn.classList.add("wrong");
         msgEl.textContent = "NON È " + scelta + "! RIPROVA 💪";
