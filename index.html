@@ -136,6 +136,7 @@
       }
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(testo.toLowerCase());
+      window.utteranceCorrente = u;
       u.lang = "it-IT";
       u.rate = 0.9;
       u.pitch = 1.15;
@@ -144,21 +145,24 @@
       const vIta = vociIta.find(v => /elsa|alice|isabella|federica|google italiano|female|donna/i.test(v.name)) || vociIta[0];
       if (vIta) u.voice = vIta;
 
+      const durataStimata = Math.max(4200, testo.length * 95);
       let chiamato = false;
       const termina = () => {
         staParlando = false;
         if (!chiamato && callbackFine) {
           chiamato = true;
-          setTimeout(callbackFine, 2400);
+          setTimeout(callbackFine, 1600);
         }
       };
 
       u.onstart = () => { staParlando = true; };
       u.onend = termina;
-      u.onerror = termina;
+      u.onerror = () => {
+        staParlando = false;
+        setTimeout(termina, durataStimata);
+      };
       window.speechSynthesis.speak(u);
-
-      setTimeout(termina, 8000);
+      setTimeout(termina, durataStimata + 1800);
     }
 
     if ('speechSynthesis' in window) {
